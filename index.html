@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หมากรุกไทยธีมสัตว์ป่าแสนซน - Dog vs Cat Chess Online</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Mitr', sans-serif;
+            background: radial-gradient(circle, #1a1c29 0%, #0c0d14 100%);
+            color: #f3f4f6;
+            transition: background 0.5s ease;
+        }
+        .title-font {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        /* Custom scrollbar for lobby, leaderboard and rules */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* 3D Card Flip Animation Styles */
+        .card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Web Audio & Speech Engine (Fallback sound generation) -->
+    <script>
+        // Web Audio Context for synthesizer sounds (since external sound files might block or fail)
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'move') {
+                    // Short soft click/thud
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.1);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'capture') {
+                    // Aggressive crash/snap sound
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.25);
+                    gain.gain.setValueAtTime(0.6, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'victory') {
+                    // Majestic chord
+                    playTone(261.63, 0.1); // C4
+                    setTimeout(() => playTone(329.63, 0.1), 100); // E4
+                    setTimeout(() => playTone(392.00, 0.1), 200); // G4
+                    setTimeout(() => playTone(523.25, 0.3), 300); // C5
+                } else if (type === 'defeat') {
+                    // Sad descending tone
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.linearRampToValueAtTime(60, now + 0.6);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'magic') {
+                    // Magical chime sound for fortune card
+                    playTone(523.25, 0.15); // C5
+                    setTimeout(() => playTone(659.25, 0.15), 100); // E5
+                    setTimeout(() => playTone(783.99, 0.15), 200); // G5
+                    setTimeout(() => playTone(1046.50, 0.3), 300); // C6
+                }
+            } catch (e) {
+                console.log("Audio play blocked or unsupported:", e);
+            }
+        }
+
+        // Play standard tone helper
+        function playTone(freq, duration) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Ambient Background Music Generator (Infinite Chilled Arpeggio)
+        let bgmInterval = null;
+        let isBgmPlaying = false;
+        function toggleBGM() {
+            initAudio();
+            const btn = document.getElementById('bgm-toggle-btn');
+            if (isBgmPlaying) {
+                clearInterval(bgmInterval);
+                isBgmPlaying = false;
+                btn.innerHTML = '<i class="fas fa-music mr-2"></i>เปิดเพลงคลอ';
+                btn.className = "bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-full text-sm font-semibold transition cursor-pointer";
+            } else {
+                isBgmPlaying = true;
+                btn.innerHTML = '<i class="fas fa-volume-mute mr-2"></i>ปิดเพลงคลอ';
+                btn.className = "bg-green-600 hover:bg-green-500 px-4 py-2 rounded-full text-sm font-semibold transition cursor-pointer animate-pulse";
+                
+                const notes = [130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66, 329.63, 392.00]; // Pentatonic C
+                bgmInterval = setInterval(() => {
+                    if (!isBgmPlaying) return;
+                    const note = notes[Math.floor(Math.random() * notes.length)];
+                    playTone(note, 1.5);
+                }, 1800);
+            }
+        }
+
+        // Dynamic background changer
+        function changeBackground(themeName) {
+            const body = document.body;
+            let gradient = '';
+            
+            switch(themeName) {
+                case 'pirate': // Pirate Ship Mahogany
+                    gradient = 'radial-gradient(circle, #3d2314 0%, #140b06 100%)';
+                    break;
+                case 'mystic': // Green Forest
+                    gradient = 'radial-gradient(circle, #0e2218 0%, #050d09 100%)';
+                    break;
+                case 'sunset': // Sunset Lavender
+                    gradient = 'radial-gradient(circle, #29172e 0%, #0e0710 100%)';
+                    break;
+                case 'ocean': // Deep Ocean
+                    gradient = 'radial-gradient(circle, #0a1b29 0%, #03080e 100%)';
+                    break;
+                case 'default': // Classic Purple Space
+                default:
+                    gradient = 'radial-gradient(circle, #1a1c29 0%, #0c0d14 100%)';
+                    break;
+            }
+            body.style.background = gradient;
+        }
+    </script>
+
+    <!-- Header / Navbar -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex flex-wrap justify-between items-center gap-4 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-amber-500 to-red-500 p-2.5 rounded-xl shadow-lg shadow-red-500/20">
+                <i class="fas fa-paw text-2xl text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold title-font tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-red-400">
+                    หมากรุกสัตว์ป่าออนไลน์
+                </h1>
+                <p class="text-xs text-slate-400">Dog vs Cat Thai Chess Special Edition</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 flex-wrap gap-2">
+            <!-- Rules Button -->
+            <button onclick="openRulesModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-full text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-lg shadow-amber-500/10">
+                <i class="fas fa-book"></i> กฎกติกา
+            </button>
+
+            <!-- Background Theme Selector Dropdown -->
+            <div class="relative inline-block text-left">
+                <div class="flex items-center bg-slate-800 border border-slate-700 rounded-full px-3 py-1.5 gap-2">
+                    <span class="text-xs text-slate-400 font-semibold"><i class="fas fa-palette mr-1 text-sky-400"></i>เปลี่ยนพื้นหลัง:</span>
+                    <select onchange="changeBackground(this.value)" class="bg-transparent text-xs font-bold text-slate-200 focus:outline-none cursor-pointer">
+                        <option value="default" class="bg-slate-900 text-slate-200">อวกาศม่วง (เริ่มต้น)</option>
+                        <option value="pirate" class="bg-slate-900 text-slate-200">🏴‍☠️ เรือจอมสลัด (ไม้โบราณ)</option>
+                        <option value="mystic" class="bg-slate-900 text-slate-200">🌲 ป่าลึกลับ (เขียว)</option>
+                        <option value="sunset" class="bg-slate-900 text-slate-200">ขอบฟ้ายามเย็น (ชมพู)</option>
+                        <option value="ocean" class="bg-slate-900 text-slate-200">มหาสมุทรลึก (น้ำเงิน)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="bgm-toggle-btn" onclick="toggleBGM()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-full text-sm font-semibold transition cursor-pointer">
+                <i class="fas fa-music mr-2"></i>เปิดเพลงคลอ
+            </button>
+            <div id="user-info-bar" class="hidden flex items-center bg-slate-800/80 px-4 py-1.5 rounded-full border border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-ping"></span>
+                <span id="nav-username" class="text-sm font-semibold text-slate-200 mr-3"></span>
+                <span id="nav-elo" class="bg-amber-500/20 text-amber-300 text-xs px-2.5 py-0.5 rounded-full border border-amber-500/30"></span>
+                <button onclick="logout()" class="ml-3 text-slate-400 hover:text-rose-400 transition cursor-pointer text-sm" title="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- SECTION 1: AUTHENTICATION (Login / Register) -->
+        <section id="auth-screen" class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-pink-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl"></div>
+            
+            <div class="text-center mb-8 relative z-10">
+                <i class="fas fa-chess-knight text-5xl text-amber-400 mb-3 animate-bounce"></i>
+                <h2 class="text-2xl font-bold title-font">ยินดีต้อนรับสู่แดนสัตว์ป่า</h2>
+                <p class="text-slate-400 text-sm mt-1">กรุณาเข้าสู่ระบบเพื่อจัดอันดับและเล่นออนไลน์</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleAuth(event, 'login')" class="space-y-4 relative z-10">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ชื่อผู้เล่น (Username)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500"><i class="fas fa-user"></i></span>
+                        <input id="login-user" type="text" required class="w-full pl-10 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-100 placeholder-slate-600 transition" placeholder="ใส่ชื่อเท่ๆ ของคุณ">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">รหัสผ่าน (Password)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500"><i class="fas fa-lock"></i></span>
+                        <input id="login-pass" type="password" required class="w-full pl-10 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-100 placeholder-slate-600 transition" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-white font-bold rounded-xl shadow-lg transition duration-200 cursor-pointer transform hover:-translate-y-0.5">
+                    เข้าสู่สนามรบ <i class="fas fa-arrow-right ml-1"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-6 relative z-10">
+                <p class="text-sm text-slate-400">ยังไม่มีบัญชีผู้เล่น? 
+                    <button onclick="toggleAuthMode()" class="text-amber-400 hover:underline font-semibold cursor-pointer">สมัครสมาชิกใหม่</button>
+                </p>
+                <div class="mt-4 border-t border-slate-800/50 pt-4">
+                    <button onclick="playAsGuest()" class="text-xs text-slate-500 hover:text-slate-300 transition cursor-pointer">
+                        <i class="fas fa-user-secret mr-1"></i> เล่นแบบไม่บันทึกคะแนน (โหมดด่วน)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION 2: LOBBY & LEADERBOARD (Main Hub) -->
+        <section id="lobby-screen" class="hidden w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Panel: User Profile & Matchmaking Options -->
+            <div class="lg:col-span-1 space-y-6 flex flex-col justify-between">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl"></div>
+                    
+                    <div class="flex items-center space-x-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 to-pink-500 rounded-2xl flex items-center justify-center text-3xl shadow-lg">
+                            🐶
+                        </div>
+                        <div>
+                            <h3 id="lobby-username" class="text-xl font-bold text-white">ผู้เล่นทั่วไป</h3>
+                            <p class="text-xs text-slate-400">ระดับความแกร่งของคุณ</p>
+                            <span id="lobby-elo" class="inline-block mt-1 bg-amber-500/20 text-amber-300 text-xs px-2.5 py-0.5 rounded-full border border-amber-500/30 font-semibold">
+                                ELO: 1000
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Win/Loss and Medal/Banana Stats -->
+                    <div class="grid grid-cols-2 gap-4 border-t border-slate-800 pt-4 text-center">
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <span class="block text-xs text-slate-500">เหรียญทองเกียรติยศ 🥇</span>
+                            <span id="lobby-medals" class="text-lg font-bold text-amber-400">0</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <span class="block text-xs text-slate-500">โดนกินกล้วยแล้ว 🍌</span>
+                            <span id="lobby-bananas" class="text-lg font-bold text-yellow-500">0</span>
+                        </div>
+                        <div class="bg-slate-950 p-2 rounded-xl border border-slate-800">
+                            <span class="block text-[10px] text-slate-500">ชนะ</span>
+                            <span id="lobby-wins" class="text-sm font-bold text-emerald-400">0</span>
+                        </div>
+                        <div class="bg-slate-950 p-2 rounded-xl border border-slate-800">
+                            <span class="block text-[10px] text-slate-500">แพ้</span>
+                            <span id="lobby-losses" class="text-sm font-bold text-rose-400">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matchmaking Card & Magical Fortune Button -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                    <h3 class="text-lg font-semibold title-font flex items-center text-slate-200">
+                        <i class="fas fa-gamepad text-amber-500 mr-2"></i> เล่นสู้กับ AI (บอทสัตว์เลี้ยง)
+                    </h3>
+                    
+                    <!-- AI Difficulty Buttons -->
+                    <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">เลือกระดับความยากของ AI:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setAIDifficulty('easy')" id="ai-easy-btn" class="py-2 px-3 rounded-xl text-xs font-bold transition border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer">
+                                ง่าย 🟢
+                            </button>
+                            <button onclick="setAIDifficulty('normal')" id="ai-normal-btn" class="py-2 px-3 rounded-xl text-xs font-bold transition border border-amber-500/50 bg-amber-500/30 text-amber-300 hover:bg-amber-500/20 cursor-pointer">
+                                กลาง 🟡
+                            </button>
+                            <button onclick="setAIDifficulty('hard')" id="ai-hard-btn" class="py-2 px-3 rounded-xl text-xs font-bold transition border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer">
+                                ยาก 🔴
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="startSingleplayer()" class="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-2xl shadow-lg transition duration-200 flex items-center justify-center space-x-3 cursor-pointer">
+                        <span class="text-2xl">🤖</span>
+                        <div class="text-left">
+                            <span class="block text-sm font-bold">เริ่มเกมสู้กับบอท</span>
+                            <span class="block text-[10px] text-emerald-100 font-normal">ก้าวขึ้นรับเหรียญทองระดับโปร!</span>
+                        </div>
+                    </button>
+
+                    <!-- Magical Card Game Button -->
+                    <button onclick="openFortuneGame()" class="w-full py-4 bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold rounded-2xl shadow-lg transition duration-200 flex items-center justify-center space-x-3 cursor-pointer">
+                        <span class="text-2xl">🔮</span>
+                        <div class="text-left">
+                            <span class="block text-sm font-bold">ไพ่สัตว์เลี้ยงพยากรณ์พลังบวก</span>
+                            <span class="block text-[10px] text-fuchsia-100 font-normal">เปิดไพ่เสริมพลังใจและสร้างแรงบันดาลใจ</span>
+                        </div>
+                    </button>
+
+                    <div class="relative flex py-2 items-center">
+                        <div class="flex-grow border-t border-slate-800"></div>
+                        <span class="flex-shrink mx-4 text-slate-500 text-xs font-semibold">หรือ เล่นแบบออนไลน์</span>
+                        <div class="flex-grow border-t border-slate-800"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="createOnlineRoom()" class="py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition cursor-pointer">
+                            <i class="fas fa-plus mr-1"></i> สร้างห้องใหม่
+                        </button>
+                        <button onclick="promptJoinRoom()" class="py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-sm transition cursor-pointer">
+                            <i class="fas fa-sign-in-alt mr-1"></i> ใส่รหัสเข้าห้อง
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Panel: Active Rooms (Lobby List) -->
+            <div class="lg:col-span-1 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between min-h-[500px]">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold title-font flex items-center text-slate-200">
+                            <i class="fas fa-door-open text-blue-500 mr-2"></i> รายการห้องกำลังรอคู่แข่ง
+                        </h3>
+                        <span class="bg-blue-500/10 text-blue-400 text-xs px-2.5 py-0.5 rounded-full font-bold" id="active-rooms-count">0 ห้อง</span>
+                    </div>
+                    <div id="rooms-container" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                        <!-- Rooms injected dynamically -->
+                        <div class="text-center py-8 text-slate-500">
+                            <i class="fas fa-hourglass-start text-3xl mb-2 animate-spin text-slate-600"></i>
+                            <p class="text-sm">กำลังเชื่อมต่อรายชื่อห้องออนไลน์...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-500 border-t border-slate-800 pt-3 flex items-center justify-between">
+                    <span>*คลิกเข้าห้องด่วนเพื่อท้าดวล</span>
+                    <button onclick="refreshRooms()" class="hover:text-amber-400 transition cursor-pointer">
+                        <i class="fas fa-sync-alt mr-1"></i> รีเฟรชรายชื่อ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Leaderboard -->
+            <div class="lg:col-span-1 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold title-font flex items-center text-slate-200 mb-4">
+                        <i class="fas fa-crown text-amber-400 mr-2"></i> ทำเนียบ 10 อันดับแรก (Top 10)
+                    </h3>
+                    <div id="leaderboard-container" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- Leaderboard elements -->
+                        <div class="text-center py-8 text-slate-500">
+                            <p class="text-sm">กำลังโหลดคะแนนอันดับสูงสุด...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-500 text-center border-t border-slate-800 pt-3">
+                    อัปเดตแบบเรียลไทม์ผ่านคลาวด์เซิร์ฟเวอร์
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SECTION 3: CHESSBOARD / GAMEPLAY SCREEN -->
+        <section id="game-screen" class="hidden w-full max-w-6xl flex flex-col lg:flex-row gap-6 items-center lg:items-start justify-center">
+            
+            <!-- Game Board Main Area -->
+            <div class="flex-grow flex flex-col items-center">
+                <!-- Turn Info & Room Bar -->
+                <div class="w-full max-w-[560px] bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 mb-4 flex justify-between items-center shadow-lg">
+                    <div class="flex items-center space-x-2">
+                        <div id="turn-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950 uppercase animate-pulse">
+                            ตาของคุณ
+                        </div>
+                        <span id="game-mode-tag" class="text-xs text-slate-400 font-semibold bg-slate-800 px-2.5 py-1 rounded-full">AI MODE</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span id="room-code-tag" class="hidden text-xs bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-full font-bold border border-indigo-500/30"></span>
+                        <button onclick="leaveGame()" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 px-3 py-1.5 rounded-lg border border-rose-500/20 font-bold transition cursor-pointer">
+                            <i class="fas fa-sign-out-alt mr-1"></i> ออกจากห้อง
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Chessboard -->
+                <div class="relative bg-slate-950 p-3 rounded-3xl border-4 border-slate-800 shadow-2xl">
+                    <div id="chessboard" class="grid grid-cols-8 grid-rows-8 gap-0.5 w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] md:w-[512px] md:h-[512px] bg-slate-800 rounded-xl overflow-hidden relative">
+                        <!-- Squares & pieces will be generated here in Javascript -->
+                    </div>
+                </div>
+
+                <!-- Controls under board -->
+                <div class="w-full max-w-[560px] flex justify-between items-center mt-4 gap-4">
+                    <button onclick="triggerResign()" class="flex-1 py-3 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white font-bold rounded-xl border border-rose-500/30 text-xs md:text-sm transition cursor-pointer">
+                        🏳️ ยอมจำนน (Resign)
+                    </button>
+                    <button id="restart-btn" onclick="triggerRestart()" class="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-xl text-xs md:text-sm transition cursor-pointer">
+                        🔄 เริ่มเกมใหม่
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Side Information / Player Status & Captured Pieces -->
+            <div class="w-full lg:w-80 space-y-4 flex flex-col">
+                <!-- Opponent Card -->
+                <div id="opponent-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center space-x-3 shadow-md">
+                    <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl" id="opp-avatar">🐱</div>
+                    <div>
+                        <div class="text-xs text-slate-500">คู่ต่อสู้</div>
+                        <div class="font-bold text-slate-200" id="opp-name">กำลังรอบอท...</div>
+                        <div class="text-[10px] text-amber-400/80" id="opp-elo">ELO: ---</div>
+                    </div>
+                </div>
+
+                <!-- Captured Pieces Tray -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-grow shadow-md">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3"><i class="fas fa-skull mr-1"></i> สุสานหมากที่ถูกกิน</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="text-[11px] text-amber-500 font-semibold mb-1">ฝั่งสุนัข (ทีมส้ม 🐶)</div>
+                            <div id="captured-dogs" class="flex flex-wrap gap-1.5 min-h-[36px] bg-slate-950 p-2 rounded-xl"></div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-pink-400 font-semibold mb-1">ฝั่งแมว (ทีมม่วง 🐱)</div>
+                            <div id="captured-cats" class="flex flex-wrap gap-1.5 min-h-[36px] bg-slate-950 p-2 rounded-xl"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Piece Guide / Legend -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2"><i class="fas fa-info-circle mr-1 text-sky-400"></i> คู่มือตัวหมากพิเศษ</h4>
+                    <div class="grid grid-cols-2 gap-2 text-[10px]">
+                        <div class="flex items-center space-x-1.5 bg-slate-950/40 p-1.5 rounded">
+                            <span class="text-base">🦅</span> <span><b>เหยี่ยว (เรือ)</b>: บินทะลุไกล</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5 bg-slate-950/40 p-1.5 rounded">
+                            <span class="text-base">🦊</span> <span><b>จิ้งจอก (โคน)</b>: ทะแยงมุม 5 ทิศ</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5 bg-slate-950/40 p-1.5 rounded">
+                            <span class="text-base">🐴</span> <span><b>ม้า (ม้า)</b>: เดินเป็นตัว L ข้ามหมากอื่นได้</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5 bg-slate-950/40 p-1.5 rounded">
+                            <span class="text-base">🐚</span> <span><b>หอย (เบี้ย)</b>: เดินหน้า กินทแยงมุม</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Self Card -->
+                <div id="self-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center space-x-3 shadow-md border-l-4 border-l-amber-500">
+                    <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl" id="self-avatar">🐶</div>
+                    <div>
+                        <div class="text-xs text-slate-500">ตัวคุณเอง</div>
+                        <div class="font-bold text-slate-200" id="self-name">ผู้เล่นทั่วไป</div>
+                        <div class="text-[10px] text-amber-400/80 flex flex-wrap gap-x-2" id="self-stats-bar">
+                            <span>ELO: 1000</span>
+                            <span class="text-amber-400">🥇: 0</span>
+                            <span class="text-yellow-500">🍌: 0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SECTION 4: MAGICAL PET FORTUNE CARD GAME MODAL -->
+    <div id="fortune-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="w-full max-w-4xl bg-slate-900 border border-purple-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-48 h-48 bg-fuchsia-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl"></div>
+
+            <div class="text-center mb-8 relative z-10">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-fuchsia-500/20 text-fuchsia-300 mb-2">
+                    <i class="fas fa-magic text-2xl animate-spin-slow"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold title-font bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-indigo-400">
+                    วิหารไพ่สัตว์เลี้ยงนำโชค
+                </h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">เลือกการ์ดวิเศษ 1 ใบเพื่อรับพลังงานบวกและสัตว์ผู้พิทักษ์ของคุณวันนี้!</p>
+            </div>
+
+            <!-- Cards Grid Layout -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 relative z-10 justify-items-center">
+                <!-- Card 1 -->
+                <div onclick="selectFortuneCard(0, this)" class="group w-44 h-64 [perspective:1000px] cursor-pointer">
+                    <div class="card-inner relative w-full h-full text-center transition-transform duration-500 rounded-2xl shadow-xl shadow-fuchsia-500/5">
+                        <!-- Card Front (Mystical Backside Pattern) -->
+                        <div class="card-front absolute w-full h-full bg-gradient-to-tr from-indigo-950 to-purple-900 border-2 border-purple-500/50 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <div class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">การ์ดใบที่ 1</div>
+                            <div class="text-4xl text-purple-400 group-hover:scale-110 transition duration-300">🌟</div>
+                            <div class="text-slate-500 text-[10px]">คลิกเพื่อพลิกดูคำทำนาย</div>
+                        </div>
+                        <!-- Card Back (Revealed Content) -->
+                        <div class="card-back absolute w-full h-full bg-slate-950 border-2 border-emerald-500 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <span class="card-back-emoji text-5xl">🐱</span>
+                            <span class="card-back-title text-sm font-bold text-emerald-400">การ์ดของสัตวผู้พิทักษ์</span>
+                            <span class="card-back-desc text-[11px] text-slate-300 leading-tight"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div onclick="selectFortuneCard(1, this)" class="group w-44 h-64 [perspective:1000px] cursor-pointer">
+                    <div class="card-inner relative w-full h-full text-center transition-transform duration-500 rounded-2xl shadow-xl shadow-fuchsia-500/5">
+                        <!-- Card Front (Mystical Backside Pattern) -->
+                        <div class="card-front absolute w-full h-full bg-gradient-to-tr from-indigo-950 to-purple-900 border-2 border-purple-500/50 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <div class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">การ์ดใบที่ 2</div>
+                            <div class="text-4xl text-purple-400 group-hover:scale-110 transition duration-300">🔮</div>
+                            <div class="text-slate-500 text-[10px]">คลิกเพื่อพลิกดูคำทำนาย</div>
+                        </div>
+                        <!-- Card Back -->
+                        <div class="card-back absolute w-full h-full bg-slate-950 border-2 border-emerald-500 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <span class="card-back-emoji text-5xl">🐱</span>
+                            <span class="card-back-title text-sm font-bold text-emerald-400">การ์ดของสัตวผู้พิทักษ์</span>
+                            <span class="card-back-desc text-[11px] text-slate-300 leading-tight"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div onclick="selectFortuneCard(2, this)" class="group w-44 h-64 [perspective:1000px] cursor-pointer">
+                    <div class="card-inner relative w-full h-full text-center transition-transform duration-500 rounded-2xl shadow-xl shadow-fuchsia-500/5">
+                        <!-- Card Front -->
+                        <div class="card-front absolute w-full h-full bg-gradient-to-tr from-indigo-950 to-purple-900 border-2 border-purple-500/50 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <div class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">การ์ดใบที่ 3</div>
+                            <div class="text-4xl text-purple-400 group-hover:scale-110 transition duration-300">✨</div>
+                            <div class="text-slate-500 text-[10px]">คลิกเพื่อพลิกดูคำทำนาย</div>
+                        </div>
+                        <!-- Card Back -->
+                        <div class="card-back absolute w-full h-full bg-slate-950 border-2 border-emerald-500 rounded-2xl flex flex-col justify-between p-4 text-center">
+                            <span class="card-back-emoji text-5xl">🐱</span>
+                            <span class="card-back-title text-sm font-bold text-emerald-400">การ์ดของสัตวผู้พิทักษ์</span>
+                            <span class="card-back-desc text-[11px] text-slate-300 leading-tight"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buttons area inside tarot card minigame -->
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4 relative z-10 border-t border-slate-800 pt-6">
+                <button onclick="resetFortuneCards()" class="w-full sm:w-auto px-6 py-2.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold rounded-xl text-sm transition cursor-pointer">
+                    <i class="fas fa-redo-alt mr-2"></i> สับไพ่สุ่มใหม่
+                </button>
+                <button onclick="closeFortuneGame()" class="w-full sm:w-auto px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-sm transition cursor-pointer">
+                    ปิดวิหารพยากรณ์
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 5: INTERACTIVE RULES MODAL -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="w-full max-w-2xl bg-slate-900 border border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl"></div>
+
+            <div class="text-center mb-6 relative z-10">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/20 text-amber-300 mb-2">
+                    <i class="fas fa-scroll text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold title-font bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-red-400">
+                    📜 คัมภีร์กฎการเล่นหมากรุกสัตว์ป่า
+                </h2>
+                <p class="text-slate-400 text-xs mt-1">ศึกษาการเดินหมากของสัตว์เลี้ยงและเตรียมตัวรับชัยชนะ!</p>
+            </div>
+
+            <!-- Rules Content Grid -->
+            <div class="space-y-4 max-h-[350px] overflow-y-auto pr-2 relative z-10 text-sm leading-relaxed text-slate-300">
+                
+                <!-- Core Goal -->
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-amber-400 text-sm mb-1 flex items-center gap-1.5">
+                        <i class="fas fa-flag"></i> เป้าหมายสูงสุด (Core Goal)
+                    </h3>
+                    <p class="text-xs text-slate-400">
+                        เพื่อป้องกันและดูแล **ราชา (ขุน 🐶 / 🐱)** ของเราให้อยู่รอดปลอดภัย และใช้กลยุทธ์จับกินราชาของฝ่ายตรงข้ามให้สำเร็จ! ใครที่สามารถจับกินขุนฝ่ายตรงข้ามได้ก่อนจะเป็นผู้ชนะทันที!
+                    </p>
+                </div>
+
+                <!-- Reward / Punishment -->
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-yellow-400 text-sm mb-1 flex items-center gap-1.5">
+                        <i class="fas fa-award"></i> ชัยชนะ & บทลงโทษสุดฮา
+                    </h3>
+                    <ul class="list-disc pl-5 text-xs text-slate-400 space-y-1">
+                        <li>🥇 <b class="text-amber-300">ผู้ชนะ:</b> จะได้รับเหรียญทองเกียรติยศสะสม 1 เหรียญ และค่าความแข็งแกร่ง ELO +25!</li>
+                        <li>🍌 <b class="text-yellow-500">ผู้แพ้:</b> จะโดนคู่ต่อสู้แย่งกล้วยแสนอร่อยไปกินประทังชีวิต สะสมสถิติโดนแย่งกินกล้วยเพิ่มขึ้น 1 ครั้ง และ ELO -15!</li>
+                    </ul>
+                </div>
+
+                <!-- Piece Movement Rules -->
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-sky-400 text-sm mb-1 flex items-center gap-1.5">
+                        <i class="fas fa-paw"></i> การเคลื่อนที่ของตัวละครสัตว์เลี้ยง
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
+                            <span class="font-bold text-slate-100">👑 ขุน (🐶/🐱)</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">เดินได้ 1 ช่องรอบตัวในทุกทิศทาง เป็นหัวใจหลักของทีม</p>
+                        </div>
+                        <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
+                            <span class="font-bold text-slate-100">🦅 เหยี่ยว/ค้างคาว (เรือ 🦅/🦇)</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">บินเร็วที่สุด! เดินแนวตรงและแนวขวางได้ไกลไม่จำกัดช่อง</p>
+                        </div>
+                        <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
+                            <span class="font-bold text-slate-100">🐴 ม้า/ยูนิคอร์น (ม้า 🐴/🦄)</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">กระโดดข้ามหมากตัวอื่นได้! เดินเป็นรูปตัว L (ตรง 2 เลี้ยว 1)</p>
+                        </div>
+                        <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
+                            <span class="font-bold text-slate-100">🦊 จิ้งจอก/สิงโต (โคน 🦊/🦁)</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">เดินเฉียง 4 ทิศ และเดินตรงไปข้างหน้าอีก 1 ทิศ (รวม 5 ทิศ)</p>
+                        </div>
+                        <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-800 md:col-span-2">
+                            <span class="font-bold text-slate-100">🐚 หอย/โดนัท (เบี้ยคว่ำ 🐚/🍩)</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">เดินตรงไปข้างหน้าได้ทีละ 1 ช่อง และกินเฉียงด้านหน้าเท่านั้น หากเคลื่อนที่ไปถึงแดนศัตรู (แถวที่ 6) จะแปลงร่างกลายเป็น <b class="text-amber-400">เบี้ยหงาย (🎖️/🏵)</b> และเปลี่ยนความสามารถให้เดินเฉียงได้รอบตัว 1 ช่องแทน!</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="flex justify-center items-center pt-5 border-t border-slate-800 mt-4 relative z-10">
+                <button onclick="closeRulesModal()" class="w-full sm:w-auto px-8 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm transition cursor-pointer">
+                    เข้าใจกฎกติกาแล้ว ลุยเลย!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal System (Replaces Alert) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4">
+            <div id="modal-icon-container" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl"></div>
+            <div>
+                <h3 id="modal-title" class="text-xl font-bold text-white"></h3>
+                <p id="modal-message" class="text-slate-400 text-sm mt-2"></p>
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button id="modal-cancel-btn" onclick="closeModal()" class="hidden flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-sm transition cursor-pointer">
+                    ยกเลิก
+                </button>
+                <button id="modal-ok-btn" onclick="closeModal()" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm transition cursor-pointer">
+                    ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 px-6 py-4 text-center text-xs text-slate-600">
+        © 2026 Dog vs Cat Thai Chess Special. ออกแบบตามสุนทรียศาสตร์ที่ทันสมัยและตอบสนองได้ทุกขนาดหน้าจอ
+    </footer>
+
+    <!-- Firebase SDK Modules (Via Gstatic) -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, onSnapshot, addDoc, getDocs } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Global state storage variables
+        let app, db, auth;
+        let currentUser = null;
+        let onlineRoomUnsub = null;
+        let roomsListUnsub = null;
+        let activeRoomId = null;
+        let playerSide = 'dog'; // 'dog' (Dog team) or 'cat' (Cat team)
+        let isOnlineMode = false;
+        let gameActive = false;
+        let aiDifficulty = 'normal'; // 'easy', 'normal', 'hard'
+
+        // Fallback user values if not logged in
+        let guestSessionId = 'guest_' + Math.random().toString(36).substr(2, 9);
+        let playerProfile = {
+            username: 'ผู้เล่นฝึกหัด',
+            elo: 1000,
+            wins: 0,
+            losses: 0,
+            medals: 0,
+            bananas: 0,
+            id: guestSessionId
+        };
+
+        // Magical fortune-telling items (Safe, encouraging, kid-friendly advice)
+        const FORTUNE_DECK = [
+            { title: "น้องหมาสิบหมื่น 🐶", text: "วันนี้มิตรภาพและความสามัคคีจะเบ่งบาน! แบ่งปันเวลาว่างและพูดสิ่งน่ารักๆ เพื่อสร้างรอยยิ้มให้กับเพื่อนๆ กันเถอะ", emoji: "🐶", color: "border-amber-400" },
+            { title: "นกฮูกผู้รอบรู้ 🦉", text: "สมองของคุณแจ่มใสอย่างน่าอัศจรรย์! วันนี้เหมาะสำหรับการทบทวนความรู้ ทำการบ้าน หรือหัดเขียนโค้ดและทำความเข้าใจสิ่งใหม่ๆ", emoji: "🦉", color: "border-sky-400" },
+            { title: "แมวเปอร์เซียร่าเริง 🐱", text: "ความคิดสร้างสรรค์ล้นปรี่! ลองทำงานประดิษฐ์ วาดรูป หรือวาดฝันแผนการใหม่ๆ วันนี้คุณจะมีวิธีคิดที่แปลกใหม่ไม่ซ้ำใคร", emoji: "🐱", color: "border-purple-400" },
+            { title: "โลมาแสนดี 🐬", text: "ความใจกว้างและความเห็นอกเห็นใจเป็นพลังนำโชคของคุณในวันนี้ การช่วยเหลือผู้อื่นเล็กๆ น้อยๆ จะย้อนกลับมาหาคุณเป็นความรู้สึกที่อุ่นใจ", emoji: "🐬", color: "border-cyan-400" },
+            { title: "กระต่ายน้อยจอมขยัน 🐰", text: "วันนี้ถ้าลงมือเริ่มทำอะไรแล้วล่ะก็ ความตั้งใจจริงจะพาไปสู่ความเร็วและสำเร็จตามเป้าหมายอย่างไร้ปัญหา ลุยโลด!", emoji: "🐰", color: "border-rose-400" },
+            { title: "มังกรน้อยผู้กล้าหาญ 🐲", text: "อย่ากลัวความล้มเหลวชั่วคราว! ทุกความท้าทายจะทำให้คุณเก่งขึ้นอย่างแน่นอน คุณมีความเข้มแข็งมากกว่าที่คุณคิดเสมอ", emoji: "🐲", color: "border-emerald-400" }
+        ];
+
+        // Keeps track of the currently selected random fortunes in the layout
+        let activeFortuneSelection = [];
+        let cardHasBeenFlipped = [false, false, false];
+
+        // App credentials (environment checks)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'animal-chess-thai';
+        const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        
+        // Mock DB for Single Player when Firebase is not active
+        let firebaseInitialized = false;
+
+        // UI View Switcher
+        window.switchScreen = function(screenId) {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            
+            document.getElementById(screenId).classList.remove('hidden');
+        };
+
+        // Custom Modal helper (replaces browser alerts)
+        window.showModal = function(title, message, emoji = '🔔', colorClass = 'bg-amber-500/20 text-amber-300', callback = null, hasCancel = false) {
+            const modal = document.getElementById('custom-modal');
+            const iconContainer = document.getElementById('modal-icon-container');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const okBtn = document.getElementById('modal-ok-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            iconContainer.className = `w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl ${colorClass}`;
+            iconContainer.innerHTML = emoji;
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            if (hasCancel) {
+                cancelBtn.classList.remove('hidden');
+            } else {
+                cancelBtn.classList.add('hidden');
+            }
+
+            okBtn.onclick = () => {
+                modal.classList.add('hidden');
+                if (callback) callback();
+            };
+
+            cancelBtn.onclick = () => {
+                modal.classList.add('hidden');
+            };
+
+            modal.classList.remove('hidden');
+        };
+
+        window.closeModal = function() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        };
+
+        // --- INTERACTIVE RULES MODAL ---
+        window.openRulesModal = function() {
+            document.getElementById('rules-modal').classList.remove('hidden');
+            playSound('magic');
+        }
+
+        window.closeRulesModal = function() {
+            document.getElementById('rules-modal').classList.add('hidden');
+        }
+
+        // --- MAGICAL FORTUNE MINI-GAME FUNCTIONS ---
+        window.openFortuneGame = function() {
+            resetFortuneCards();
+            document.getElementById('fortune-modal').classList.remove('hidden');
+            playSound('magic');
+        };
+
+        window.closeFortuneGame = function() {
+            document.getElementById('fortune-modal').classList.add('hidden');
+        };
+
+        window.resetFortuneCards = function() {
+            cardHasBeenFlipped = [false, false, false];
+            
+            // Randomly select 3 unique fortunes from the deck
+            const shuffled = [...FORTUNE_DECK].sort(() => 0.5 - Math.random());
+            activeFortuneSelection = shuffled.slice(0, 3);
+
+            // Re-render each card container to unflipped status
+            const cardContainers = document.querySelectorAll('.card-inner');
+            cardContainers.forEach((cardInner, idx) => {
+                const parent = cardInner.parentElement;
+                parent.classList.remove('card-flipped');
+                
+                // Get elements inside
+                const backEmoji = cardInner.querySelector('.card-back-emoji');
+                const backTitle = cardInner.querySelector('.card-back-title');
+                const backDesc = cardInner.querySelector('.card-back-desc');
+                const backFace = cardInner.querySelector('.card-back');
+
+                // Assign fortune information
+                const fortune = activeFortuneSelection[idx];
+                backEmoji.textContent = fortune.emoji;
+                backTitle.textContent = fortune.title;
+                backDesc.textContent = fortune.text;
+                
+                // Border design class change
+                backFace.className = `card-back absolute w-full h-full bg-slate-950 border-2 ${fortune.color} rounded-2xl flex flex-col justify-between p-4 text-center`;
+            });
+            playSound('move');
+        };
+
+        window.selectFortuneCard = function(index, element) {
+            if (cardHasBeenFlipped[index]) return; // Avoid double clicking/flipping
+            
+            cardHasBeenFlipped[index] = true;
+            element.classList.add('card-flipped');
+            playSound('magic');
+        };
+
+
+        // Initialize Firebase
+        const initFirebase = async () => {
+            if (!rawConfig) {
+                console.log("Firebase config not found. Running in offline/in-memory mode.");
+                initMockLobbyAndLeaderboard();
+                return;
+            }
+
+            try {
+                const firebaseConfig = JSON.parse(rawConfig);
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authenticate
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        currentUser = user;
+                        firebaseInitialized = true;
+                        await fetchOrCreateUserProfile(user.uid);
+                        setupLobbyRoomsListener();
+                        updateLeaderboard();
+                    }
+                });
+            } catch (err) {
+                console.error("Firebase init failed, switching to local mode: ", err);
+                initMockLobbyAndLeaderboard();
+            }
+        };
+
+        // User profile fetch or create
+        async function fetchOrCreateUserProfile(uid) {
+            if (!firebaseInitialized) return;
+            const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', uid);
+            
+            try {
+                const userSnap = await getDoc(userDocRef);
+                if (userSnap.exists()) {
+                    playerProfile = { 
+                        medals: 0, 
+                        bananas: 0, 
+                        ...userSnap.data(), 
+                        id: uid 
+                    };
+                } else {
+                    playerProfile = {
+                        username: 'นักรบสัตว์_' + uid.substring(0, 5),
+                        elo: 1000,
+                        wins: 0,
+                        losses: 0,
+                        medals: 0,
+                        bananas: 0,
+                        id: uid
+                    };
+                    await setDoc(userDocRef, playerProfile);
+                }
+                updateUIProfile();
+            } catch (err) {
+                console.log("Failed to fetch user profile, using local template", err);
+            }
+        }
+
+        function updateUIProfile() {
+            document.getElementById('user-info-bar').classList.remove('hidden');
+            document.getElementById('nav-username').textContent = playerProfile.username;
+            document.getElementById('nav-elo').textContent = `ELO: ${playerProfile.elo}`;
+            
+            document.getElementById('lobby-username').textContent = playerProfile.username;
+            document.getElementById('lobby-elo').textContent = `ELO: ${playerProfile.elo}`;
+            document.getElementById('lobby-wins').textContent = playerProfile.wins;
+            document.getElementById('lobby-losses').textContent = playerProfile.losses;
+
+            // Updated gold medals and bananas display
+            document.getElementById('lobby-medals').textContent = playerProfile.medals || 0;
+            document.getElementById('lobby-bananas').textContent = playerProfile.bananas || 0;
+            
+            document.getElementById('self-name').textContent = playerProfile.username;
+            document.getElementById('self-stats-bar').innerHTML = `
+                <span>ELO: ${playerProfile.elo}</span>
+                <span class="text-amber-400 font-bold" title="เหรียญทองกัปตัน">🥇: ${playerProfile.medals || 0}</span>
+                <span class="text-yellow-500 font-bold" title="โดนกินกล้วย">🍌: ${playerProfile.bananas || 0}</span>
+            `;
+        }
+
+        // Authentication logic
+        window.handleAuth = async function(event, mode) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('login-user').value.trim();
+            const passwordInput = document.getElementById('login-pass').value.trim();
+
+            if (!usernameInput) return;
+
+            // Safe hash function for Unicode / Thai characters (Replaces crashing btoa)
+            let hash = 0;
+            for (let i = 0; i < usernameInput.length; i++) {
+                hash = (hash << 5) - hash + usernameInput.charCodeAt(i);
+                hash |= 0; // Convert to 32bit integer
+            }
+            const userHash = 'user_' + Math.abs(hash);
+
+            if (firebaseInitialized) {
+                try {
+                    // Sign-in simulation with safe Username hash
+                    const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', userHash);
+                    const userSnap = await getDoc(userDocRef);
+
+                    if (userSnap.exists()) {
+                        playerProfile = { 
+                            medals: 0, 
+                            bananas: 0, 
+                            ...userSnap.data(), 
+                            id: userHash 
+                        };
+                    } else {
+                        // Automatically create for convenience in sandbox
+                        playerProfile = {
+                            username: usernameInput,
+                            elo: 1000,
+                            wins: 0,
+                            losses: 0,
+                            medals: 0,
+                            bananas: 0,
+                            id: userHash
+                        };
+                        await setDoc(userDocRef, playerProfile);
+                    }
+                    updateUIProfile();
+                    showModal("เข้าสำเร็จ!", `ยินดีต้อนรับท่านผู้บัญชาการ ${usernameInput}`, "🐶", "bg-emerald-500/20 text-emerald-300");
+                    switchScreen('lobby-screen');
+                } catch (e) {
+                    console.error("Auth error", e);
+                }
+            } else {
+                // Mock Authentication offline
+                playerProfile = {
+                    username: usernameInput,
+                    elo: 1000,
+                    wins: 0,
+                    losses: 0,
+                    medals: 0,
+                    bananas: 0,
+                    id: 'offline_' + usernameInput
+                };
+                updateUIProfile();
+                showModal("เข้าโหมดออฟไลน์", `ยินดีต้อนรับท่านผู้บัญชาการ ${usernameInput} (โหมดจำลองสถานะคลาวด์)`, "🦁", "bg-yellow-500/20 text-yellow-300");
+                switchScreen('lobby-screen');
+            }
+        };
+
+        window.toggleAuthMode = function() {
+            showModal("ข้อมูลจำลองในแซนด์บ็อกซ์", "เพื่อความรวดเร็ว ระบบล็อกอินจะสมัครไอดีให้โดยอัตโนมัติหากไม่พบข้อมูลในฐานข้อมูลของเรา เพียงกรอกชื่อที่ต้องการใช้งานในช่อง!", "ℹ️", "bg-sky-500/20 text-sky-300");
+        };
+
+        window.playAsGuest = function() {
+            playerProfile = {
+                username: 'ผู้บัญชาการฝึกหัด (Guest)',
+                elo: 950,
+                wins: 0,
+                losses: 0,
+                medals: 0,
+                bananas: 0,
+                id: guestSessionId
+            };
+            updateUIProfile();
+            switchScreen('lobby-screen');
+        };
+
+        window.logout = function() {
+            switchScreen('auth-screen');
+            document.getElementById('user-info-bar').classList.add('hidden');
+        };
+
+        // Real-time Lobby Rooms List
+        function setupLobbyRoomsListener() {
+            if (!firebaseInitialized) return;
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+            
+            roomsListUnsub = onSnapshot(q, (snapshot) => {
+                const roomsContainer = document.getElementById('rooms-container');
+                roomsContainer.innerHTML = '';
+                
+                let activeRooms = 0;
+                snapshot.forEach((doc) => {
+                    const room = doc.data();
+                    if (!room.gameEnded) {
+                        activeRooms++;
+                        const roomCard = document.createElement('div');
+                        roomCard.className = "flex items-center justify-between p-3.5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 rounded-2xl transition cursor-pointer hover:border-indigo-500";
+                        roomCard.innerHTML = `
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl">🦊</span>
+                                <div>
+                                    <span class="block text-xs text-slate-500">รหัสห้อง: ${doc.id}</span>
+                                    <span class="block text-sm font-bold text-slate-200">สร้างโดย: ${room.playerDogName || 'ไม่มีคู่ต่อสู้'}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="bg-indigo-500/10 text-indigo-400 text-xs px-2.5 py-1 rounded-full font-bold">
+                                    ${room.playerCatId ? 'ห้องเต็ม' : 'รอคู่หู 🐶'}
+                                </span>
+                            </div>
+                        `;
+                        roomCard.onclick = () => joinRoom(doc.id);
+                        roomsContainer.appendChild(roomCard);
+                    }
+                });
+
+                document.getElementById('active-rooms-count').textContent = `${activeRooms} ห้อง`;
+
+                if (activeRooms === 0) {
+                    roomsContainer.innerHTML = `
+                        <div class="text-center py-10 text-slate-600">
+                            <i class="fas fa-search-location text-3xl mb-2"></i>
+                            <p class="text-xs">ยังไม่มีห้องว่างที่กำลังเปิดอยู่<br>ลองกดสร้างห้องและแชร์รหัสให้เพื่อน!</p>
+                        </div>
+                    `;
+                }
+            }, (error) => {
+                console.log("Rooms subscription error:", error);
+            });
+        }
+
+        // Leaderboard Online sync
+        async function updateLeaderboard() {
+            const container = document.getElementById('leaderboard-container');
+            if (!firebaseInitialized) {
+                initMockLobbyAndLeaderboard();
+                return;
+            }
+
+            try {
+                const usersRef = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+                const querySnapshot = await getDocs(usersRef);
+                const users = [];
+                querySnapshot.forEach(doc => {
+                    users.push(doc.data());
+                });
+
+                // Sort by Elo manually
+                users.sort((a, b) => b.elo - a.elo);
+
+                container.innerHTML = '';
+                users.slice(0, 10).forEach((user, idx) => {
+                    const topEmoji = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '🐾';
+                    const listEl = document.createElement('div');
+                    listEl.className = "flex items-center justify-between p-2.5 bg-slate-950/40 rounded-xl border border-slate-900";
+                    listEl.innerHTML = `
+                        <div class="flex items-center space-x-2">
+                            <span class="w-6 text-center text-sm font-bold text-slate-500">${idx+1}</span>
+                            <span class="text-base">${topEmoji}</span>
+                            <span class="font-bold text-xs text-slate-300">${user.username}</span>
+                        </div>
+                        <div class="text-[10px] text-amber-400 font-bold">ELO: ${user.elo} | 🥇 ${user.medals || 0}</div>
+                    `;
+                    container.appendChild(listEl);
+                });
+            } catch (err) {
+                console.log("Error loading leaderboard", err);
+            }
+        }
+
+        // Fallbacks for Local Mode (Offline/No Firebase config)
+        function initMockLobbyAndLeaderboard() {
+            const container = document.getElementById('leaderboard-container');
+            const mockUsers = [
+                { username: "สุนัขเฝ้าบ้านมหากาฬ", elo: 1850, medals: 15 },
+                { username: "แมวเป้าเก้าชีวิต", elo: 1720, medals: 12 },
+                { username: "จิ้งจอกพราวเสน่ห์", elo: 1540, medals: 9 },
+                { username: "มังกรคะนองศึก", elo: 1420, medals: 6 },
+                { username: "ช้างตกมันพังงา", elo: 1300, medals: 4 }
+            ];
+            container.innerHTML = '';
+            mockUsers.forEach((user, idx) => {
+                const topEmoji = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '🐾';
+                const listEl = document.createElement('div');
+                listEl.className = "flex items-center justify-between p-2.5 bg-slate-950/40 rounded-xl border border-slate-900";
+                listEl.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 text-center text-sm font-bold text-slate-500">${idx+1}</span>
+                        <span class="text-base">${topEmoji}</span>
+                        <span class="font-bold text-xs text-slate-300">${user.username}</span>
+                    </div>
+                    <div class="text-[10px] text-amber-400 font-bold">ELO: ${user.elo} | 🥇 ${user.medals}</div>
+                `;
+                container.appendChild(listEl);
+            });
+
+            // Local Rooms list placeholder
+            const roomsContainer = document.getElementById('rooms-container');
+            roomsContainer.innerHTML = `
+                <div class="text-center py-10 text-slate-600">
+                    <p class="text-xs mb-3">ไม่ได้ลงทะเบียนข้อมูล Cloud Base</p>
+                    <span class="bg-amber-500/10 text-amber-400 text-[10px] font-bold px-3 py-1 rounded-full">เปิดใช้ระบบออฟไลน์ / ซิมูเลชั่น</span>
+                </div>
+            `;
+        }
+
+        window.refreshRooms = function() {
+            updateLeaderboard();
+            showModal("อัปเดตเรียบร้อย", "รีเฟรชข้อมูลผู้นำเสร็จสิ้น!", "🔄", "bg-sky-500/20 text-sky-300");
+        };
+
+        // --- GAME PLAY ENGINE ---
+        const BOARD_SIZE = 8;
+        let boardState = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+        let selectedSquare = null;
+        let possibleMoves = [];
+        let currentTurn = 'dog'; // 'dog' moves first
+
+        const PIECES = {
+            // Dog Team
+            DOG_KING: { symbol: '🐶', side: 'dog', role: 'king' },
+            DOG_FOX: { symbol: '🦊', side: 'dog', role: 'fox' }, // โคน
+            DOG_HORSE: { symbol: '🐴', side: 'dog', role: 'horse' }, // ม้า
+            DOG_HAWK: { symbol: '🦅', side: 'dog', role: 'hawk' }, // เรือ
+            DOG_SHELL: { symbol: '🐚', side: 'dog', role: 'shell_down' }, // เบี้ยคว่ำ
+            DOG_SHELL_UP: { symbol: '🎖️', side: 'dog', role: 'shell_up' }, // เบี้ยหงาย
+
+            // Cat Team
+            CAT_KING: { symbol: '🐱', side: 'cat', role: 'king' },
+            CAT_FOX: { symbol: '🦁', side: 'cat', role: 'fox' }, // โคน
+            CAT_HORSE: { symbol: '🦄', side: 'cat', role: 'horse' }, // ม้า
+            CAT_HAWK: { symbol: '🦇', side: 'cat', role: 'hawk' }, // เรือ
+            CAT_SHELL: { symbol: '🍩', side: 'cat', role: 'shell_down' }, // เบี้ยคว่ำ
+            CAT_SHELL_UP: { symbol: '🏵️', side: 'cat', role: 'shell_up' } // เบี้ยหงาย
+        };
+
+        function resetBoard() {
+            boardState = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+            
+            // Cat Team Row 0 (Top)
+            boardState[0][0] = { ...PIECES.CAT_HAWK };
+            boardState[0][1] = { ...PIECES.CAT_HORSE };
+            boardState[0][2] = { ...PIECES.CAT_FOX };
+            boardState[0][3] = { ...PIECES.CAT_KING };
+            boardState[0][4] = { ...PIECES.CAT_FOX };
+            boardState[0][5] = { ...PIECES.CAT_FOX };
+            boardState[0][6] = { ...PIECES.CAT_HORSE };
+            boardState[0][7] = { ...PIECES.CAT_HAWK };
+
+            // Cat Shells Row 2
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                boardState[2][i] = { ...PIECES.CAT_SHELL };
+            }
+
+            // Dog Team Row 7 (Bottom)
+            boardState[7][0] = { ...PIECES.DOG_HAWK };
+            boardState[7][1] = { ...PIECES.DOG_HORSE };
+            boardState[7][2] = { ...PIECES.DOG_FOX };
+            boardState[7][3] = { ...PIECES.DOG_KING };
+            boardState[7][4] = { ...PIECES.DOG_FOX };
+            boardState[7][5] = { ...PIECES.DOG_FOX };
+            boardState[7][6] = { ...PIECES.DOG_HORSE };
+            boardState[7][7] = { ...PIECES.DOG_HAWK };
+
+            // Dog Shells Row 5
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                boardState[5][i] = { ...PIECES.DOG_SHELL };
+            }
+
+            selectedSquare = null;
+            possibleMoves = [];
+            currentTurn = 'dog';
+            document.getElementById('captured-dogs').innerHTML = '';
+            document.getElementById('captured-cats').innerHTML = '';
+        }
+
+        // Render board visuals
+        function renderBoard() {
+            const boardEl = document.getElementById('chessboard');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const square = document.createElement('div');
+                    const isDark = (r + c) % 2 === 1;
+                    square.className = `relative flex items-center justify-center cursor-pointer transition duration-150 select-none ${
+                        isDark ? 'bg-slate-700' : 'bg-amber-100 text-slate-800'
+                    }`;
+
+                    square.dataset.row = r;
+                    square.dataset.col = c;
+
+                    const piece = boardState[r][c];
+                    if (piece) {
+                        const pieceEl = document.createElement('div');
+                        const borderTheme = piece.side === 'dog' ? 'border-amber-400 bg-amber-500/10' : 'border-purple-400 bg-purple-500/10';
+                        pieceEl.className = `w-[82%] h-[82%] rounded-full border-2 flex items-center justify-center text-xl md:text-3xl font-extrabold shadow-md transform active:scale-95 transition ${borderTheme}`;
+                        pieceEl.textContent = piece.symbol;
+                        square.appendChild(pieceEl);
+                    }
+
+                    // Selection highlight
+                    if (selectedSquare && selectedSquare.row === r && selectedSquare.col === c) {
+                        square.classList.add('ring-4', 'ring-sky-400', 'ring-inset', 'bg-sky-500/30');
+                    }
+
+                    // Move hint indicators
+                    const isPossible = possibleMoves.some(m => m.row === r && m.col === c);
+                    if (isPossible) {
+                        const dot = document.createElement('div');
+                        dot.className = "absolute w-3.5 h-3.5 rounded-full bg-emerald-500/80 animate-pulse border border-emerald-300";
+                        square.appendChild(dot);
+                    }
+
+                    square.onclick = () => handleSquareClick(r, c);
+                    boardEl.appendChild(square);
+                }
+            }
+
+            // Update Turn UI
+            const turnBadge = document.getElementById('turn-badge');
+            if (currentTurn === playerSide) {
+                turnBadge.textContent = "ตาของคุณ";
+                turnBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white uppercase animate-pulse";
+            } else {
+                turnBadge.textContent = "ตาศัตรู";
+                turnBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-700 text-slate-400 uppercase";
+            }
+        }
+
+        // Logic moves calculator for Thai Chess Special Theme
+        function getMoves(row, col) {
+            const piece = boardState[row][col];
+            if (!piece) return [];
+            const moves = [];
+            const mySide = piece.side;
+
+            // Direct line moves logic (Hawk / เรือ)
+            if (piece.role === 'hawk') {
+                const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+                for (const [dr, dc] of dirs) {
+                    let r = row + dr;
+                    let c = col + dc;
+                    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const target = boardState[r][c];
+                        if (!target) {
+                            moves.push({ row: r, col: c });
+                        } else {
+                            if (target.side !== mySide) {
+                                moves.push({ row: r, col: c });
+                            }
+                            break;
+                        }
+                        r += dr;
+                        c += dc;
+                    }
+                }
+            }
+
+            // Knight jumps (Horse / ม้า)
+            if (piece.role === 'horse') {
+                const offsets = [
+                    [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+                    [1, -2], [1, 2], [2, -1], [2, 1]
+                ];
+                for (const [dr, dc] of offsets) {
+                    const r = row + dr;
+                    const c = col + dc;
+                    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const target = boardState[r][c];
+                        if (!target || target.side !== mySide) {
+                            moves.push({ row: r, col: c });
+                        }
+                    }
+                }
+            }
+
+            // Guardian step (Fox / โคน)
+            if (piece.role === 'fox') {
+                const forward = mySide === 'dog' ? -1 : 1;
+                const directions = [
+                    [forward, 0], 
+                    [forward, -1], 
+                    [forward, 1],  
+                    [-forward, -1], 
+                    [-forward, 1]   
+                ];
+                for (const [dr, dc] of directions) {
+                    const r = row + dr;
+                    const c = col + dc;
+                    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const target = boardState[r][c];
+                        if (!target || target.side !== mySide) {
+                            moves.push({ row: r, col: c });
+                        }
+                    }
+                }
+            }
+
+            // Pawns/Shells unpromoted (Shell / เบี้ยคว่ำ)
+            if (piece.role === 'shell_down') {
+                const step = mySide === 'dog' ? -1 : 1;
+                const r = row + step;
+                if (r >= 0 && r < BOARD_SIZE) {
+                    if (!boardState[r][col]) {
+                        moves.push({ row: r, col: col });
+                    }
+                    for (const dc of [-1, 1]) {
+                        const c = col + dc;
+                        if (c >= 0 && c < BOARD_SIZE) {
+                            const target = boardState[r][c];
+                            if (target && target.side !== mySide) {
+                                moves.push({ row: r, col: c });
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Promoted shell (Shell Up / เบี้ยหงาย)
+            if (piece.role === 'shell_up') {
+                const stepDiagonals = [
+                    [-1, -1], [-1, 1], [1, -1], [1, 1]
+                ];
+                for (const [dr, dc] of stepDiagonals) {
+                    const r = row + dr;
+                    const c = col + dc;
+                    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const target = boardState[r][c];
+                        if (!target || target.side !== mySide) {
+                            moves.push({ row: r, col: c });
+                        }
+                    }
+                }
+            }
+
+            // King (🐶 / 🐱)
+            if (piece.role === 'king') {
+                const directions = [
+                    [-1, -1], [-1, 0], [-1, 1],
+                    [0, -1],           [0, 1],
+                    [1, -1],  [1, 0],  [1, 1]
+                ];
+                for (const [dr, dc] of directions) {
+                    const r = row + dr;
+                    const c = col + dc;
+                    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                        const target = boardState[r][c];
+                        if (!target || target.side !== mySide) {
+                            moves.push({ row: r, col: c });
+                        }
+                    }
+                }
+            }
+
+            return moves;
+        }
+
+        // Handle square clicks and moves
+        window.handleSquareClick = function(row, col) {
+            if (!gameActive) return;
+            if (isOnlineMode && currentTurn !== playerSide) return;
+
+            const clickedPiece = boardState[row][col];
+
+            // Clicked on friendly piece to select
+            if (clickedPiece && clickedPiece.side === currentTurn) {
+                selectedSquare = { row, col };
+                possibleMoves = getMoves(row, col);
+                renderBoard();
+                return;
+            }
+
+            // Process movement
+            if (selectedSquare) {
+                const targetMove = possibleMoves.find(m => m.row === row && m.col === col);
+                if (targetMove) {
+                    executeMove(selectedSquare.row, selectedSquare.col, row, col);
+                } else {
+                    selectedSquare = null;
+                    possibleMoves = [];
+                    renderBoard();
+                }
+            }
+        };
+
+        // Execution of chess move (Offline + Online sync combined)
+        async function executeMove(fromRow, fromCol, toRow, toCol) {
+            const movingPiece = boardState[fromRow][fromCol];
+            const capturedPiece = boardState[toRow][toCol];
+
+            if (capturedPiece) {
+                playSound('capture');
+                addCapturedPieceUI(capturedPiece);
+            } else {
+                playSound('move');
+            }
+
+            // Move piece to target location
+            boardState[toRow][toCol] = movingPiece;
+            boardState[fromRow][fromCol] = null;
+
+            // Shell Promotion
+            if (movingPiece.role === 'shell_down') {
+                if ((movingPiece.side === 'dog' && toRow <= 2) || (movingPiece.side === 'cat' && toRow >= 5)) {
+                    movingPiece.role = 'shell_up';
+                    movingPiece.symbol = movingPiece.side === 'dog' ? PIECES.DOG_SHELL_UP.symbol : PIECES.CAT_SHELL_UP.symbol;
+                }
+            }
+
+            selectedSquare = null;
+            possibleMoves = [];
+
+            // Winner detection
+            if (capturedPiece && capturedPiece.role === 'king') {
+                endGame(movingPiece.side);
+                return;
+            }
+
+            // Swap turn
+            currentTurn = currentTurn === 'dog' ? 'cat' : 'dog';
+            renderBoard();
+
+            if (isOnlineMode) {
+                await syncBoardToFirebase();
+            } else {
+                if (currentTurn === 'cat' && gameActive) {
+                    setTimeout(executeAIMove, 700);
+                }
+            }
+        }
+
+        // Display captured units
+        function addCapturedPieceUI(piece) {
+            const containerId = piece.side === 'dog' ? 'captured-dogs' : 'captured-cats';
+            const tray = document.getElementById(containerId);
+            const badge = document.createElement('span');
+            badge.className = "text-lg bg-slate-900 border border-slate-800 p-1 rounded-md animate-ping";
+            badge.textContent = piece.symbol;
+            tray.appendChild(badge);
+            setTimeout(() => badge.classList.remove('animate-ping'), 500);
+        }
+
+        // Simple Smart AI Engine with multiple difficulty levels
+        function executeAIMove() {
+            if (!gameActive) return;
+            
+            let aiPieces = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const piece = boardState[r][c];
+                    if (piece && piece.side === 'cat') {
+                        const moves = getMoves(r, c);
+                        if (moves.length > 0) {
+                            aiPieces.push({ r, c, piece, moves });
+                        }
+                    }
+                }
+            }
+
+            if (aiPieces.length === 0) {
+                endGame('dog');
+                return;
+            }
+
+            let selectedMove = null;
+            let fromPos = null;
+
+            if (aiDifficulty === 'easy') {
+                // Completely random move
+                const randomPiece = aiPieces[Math.floor(Math.random() * aiPieces.length)];
+                selectedMove = randomPiece.moves[Math.floor(Math.random() * randomPiece.moves.length)];
+                fromPos = { row: randomPiece.r, col: randomPiece.c };
+            } else if (aiDifficulty === 'normal') {
+                // Normal logic: King captures first, then regular captures, otherwise random
+                // 1. Can we capture King?
+                for (const item of aiPieces) {
+                    for (const move of item.moves) {
+                        const target = boardState[move.row][move.col];
+                        if (target && target.role === 'king') {
+                            selectedMove = move;
+                            fromPos = { row: item.r, col: item.c };
+                            break;
+                        }
+                    }
+                    if (selectedMove) break;
+                }
+
+                // 2. Can we capture any normal piece?
+                if (!selectedMove) {
+                    for (const item of aiPieces) {
+                        for (const move of item.moves) {
+                            const target = boardState[move.row][move.col];
+                            if (target) {
+                                selectedMove = move;
+                                fromPos = { row: item.r, col: item.c };
+                                break;
+                            }
+                        }
+                        if (selectedMove) break;
+                    }
+                }
+
+                // 3. Just random move
+                if (!selectedMove) {
+                    const randomPiece = aiPieces[Math.floor(Math.random() * aiPieces.length)];
+                    selectedMove = randomPiece.moves[Math.floor(Math.random() * randomPiece.moves.length)];
+                    fromPos = { row: randomPiece.r, col: randomPiece.c };
+                }
+            } else if (aiDifficulty === 'hard') {
+                // Positional evaluations based on piece values (King: 10000, Hawk: 100, Horse: 40, Fox: 30, Shells: 10-20)
+                const pieceValues = {
+                    king: 10000,
+                    hawk: 100,
+                    horse: 40,
+                    fox: 30,
+                    shell_up: 20,
+                    shell_down: 10
+                };
+
+                let bestScore = -Infinity;
+                let candidates = [];
+
+                for (const item of aiPieces) {
+                    for (const move of item.moves) {
+                        let score = 0;
+                        const target = boardState[move.row][move.col];
+                        
+                        // Reward for capturing
+                        if (target) {
+                            score += (pieceValues[target.role] || 0) * 10;
+                        }
+
+                        // Minor reward for pushing forward (top to bottom row index increasing is better)
+                        score += move.row * 1.5;
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            candidates = [{ from: { row: item.r, col: item.c }, to: move }];
+                        } else if (score === bestScore) {
+                            candidates.push({ from: { row: item.r, col: item.c }, to: move });
+                        }
+                    }
+                }
+
+                if (candidates.length > 0) {
+                    const choice = candidates[Math.floor(Math.random() * candidates.length)];
+                    selectedMove = choice.to;
+                    fromPos = choice.from;
+                }
+            }
+
+            if (fromPos && selectedMove) {
+                executeMove(fromPos.row, fromPos.col, selectedMove.row, selectedMove.col);
+            }
+        }
+
+        // Set AI Difficulty level and update UI styles
+        window.setAIDifficulty = function(diff) {
+            aiDifficulty = diff;
+            
+            const easyBtn = document.getElementById('ai-easy-btn');
+            const normalBtn = document.getElementById('ai-normal-btn');
+            const hardBtn = document.getElementById('ai-hard-btn');
+            
+            // Default inactive classes
+            easyBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer";
+            normalBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 cursor-pointer";
+            hardBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer";
+            
+            // Active states
+            if (diff === 'easy') {
+                easyBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-emerald-500/50 bg-emerald-500/30 text-emerald-300 hover:bg-emerald-500/40 cursor-pointer";
+            } else if (diff === 'normal') {
+                normalBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-amber-500/50 bg-amber-500/30 text-amber-300 hover:bg-amber-500/40 cursor-pointer";
+            } else if (diff === 'hard') {
+                hardBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition border border-rose-500/50 bg-rose-500/30 text-rose-300 hover:bg-rose-500/40 cursor-pointer";
+            }
+            
+            playSound('move');
+        };
+
+        // End Game logic with customizable medals and bananas rule
+        function endGame(winner) {
+            gameActive = false;
+            
+            const isWinner = winner === playerSide;
+            if (isWinner) {
+                playSound('victory');
+                showModal(
+                    "ยินดีด้วยคุณได้รับเหรียญทอง! 🥇", 
+                    `สุดยอดฝีมือ! ฝั่งของคุณ (${winner === 'dog' ? 'ทีมสุนัข' : 'ทีมแมว'}) ชนะศึกหมากรุกในครั้งนี้และได้รับเหรียญทองเกียรติยศเพิ่ม 1 เหรียญ! ส่วนผู้แพ้ต้องไปกินกล้วยประทังชีวิตซะแล้ว!`, 
+                    "🥇", 
+                    "bg-amber-500/20 text-amber-300"
+                );
+                adjustELO(25);
+            } else {
+                playSound('defeat');
+                showModal(
+                    "โอ๊ะโอ! คุณโดนกินกล้วยแล้ว 🍌", 
+                    "พยายามใหม่อีกครั้ง! คุณแพ้ศึกนี้และต้องยอมรับการโดนกวนด้วยการกินกล้วยแสนอร่อยไปพลาง ๆ (คู่ต่อสู้แอบแย่งกล้วยของคุณไปกินซะแล้ว!)", 
+                    "🍌", 
+                    "bg-yellow-500/20 text-yellow-300"
+                );
+                adjustELO(-15);
+            }
+
+            if (isOnlineMode && firebaseInitialized) {
+                updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId), {
+                    gameEnded: true,
+                    winner: winner
+                });
+            }
+        }
+
+        // Adjust rating and medals/bananas based on performance
+        async function adjustELO(val) {
+            playerProfile.elo = Math.max(500, playerProfile.elo + val);
+            if (val > 0) {
+                playerProfile.wins += 1;
+                playerProfile.medals = (playerProfile.medals || 0) + 1;
+            } else {
+                playerProfile.losses += 1;
+                playerProfile.bananas = (playerProfile.bananas || 0) + 1;
+            }
+
+            updateUIProfile();
+
+            if (firebaseInitialized) {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', playerProfile.id);
+                try {
+                    await setDoc(userDocRef, playerProfile, { merge: true });
+                    updateLeaderboard();
+                } catch (e) {
+                    console.log("Failed to sync ELO to cloud: ", e);
+                }
+            }
+        }
+
+        // --- BUTTON TRIGGER LOGIC ---
+        window.startSingleplayer = function() {
+            isOnlineMode = false;
+            playerSide = 'dog';
+            document.getElementById('opp-name').textContent = "บอทแมวระบบอัตโนมัติ";
+            document.getElementById('opp-avatar').textContent = "🤖";
+            
+            const diffLabels = { easy: 'ง่าย 🟢', normal: 'ปานกลาง 🟡', hard: 'ยาก 🔴' };
+            document.getElementById('opp-elo').textContent = `ระดับบอท: ${diffLabels[aiDifficulty]}`;
+            
+            document.getElementById('game-mode-tag').textContent = `AI MODE (${aiDifficulty.toUpperCase()})`;
+            document.getElementById('room-code-tag').classList.add('hidden');
+
+            resetBoard();
+            gameActive = true;
+            switchScreen('game-screen');
+            renderBoard();
+        };
+
+        window.triggerRestart = function() {
+            showModal("เริ่มเกมใหม่?", "คุณแน่ใจหรือไม่ที่จะเริ่มเกมใหม่จากตำแหน่งกระดานตั้งต้น?", "🔄", "bg-amber-500/20 text-amber-300", () => {
+                if (isOnlineMode) {
+                    syncNewMatchState();
+                } else {
+                    resetBoard();
+                    gameActive = true;
+                    renderBoard();
+                }
+            }, true);
+        };
+
+        window.triggerResign = function() {
+            showModal("ต้องการยอมแพ้?", "การยอมแพ้จะนับเป็นสถิติการเล่นที่คุณพ่ายแพ้ทันที ยืนยันหรือไม่?", "🏳️", "bg-rose-500/20 text-rose-300", () => {
+                const opposingSide = playerSide === 'dog' ? 'cat' : 'dog';
+                endGame(opposingSide);
+            }, true);
+        };
+
+        window.leaveGame = function() {
+            showModal("ออกจากห้องแข่งขัน?", "คุณสามารถกลับไปที่ห้องโถงหลักได้ทันที", "🚪", "bg-slate-500/20 text-slate-300", () => {
+                gameActive = false;
+                if (onlineRoomUnsub) {
+                    onlineRoomUnsub();
+                }
+                switchScreen('lobby-screen');
+            }, true);
+        };
+
+        // --- REALTIME MULTIPLAYER SYSTEM ---
+        window.createOnlineRoom = async function() {
+            if (!firebaseInitialized) {
+                showModal("ขออภัย!", "ระบบฐานข้อมูลออนไลน์ไม่เปิดใช้งานขณะนี้ โปรดสนุกกับโหมดท้าทาย AI แสนสนุกแทนนะคร้าบ!", "ℹ️", "bg-yellow-500/20 text-yellow-300");
+                return;
+            }
+
+            const customRoomId = Math.floor(1000 + Math.random() * 9000).toString();
+            playerSide = 'dog';
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', customRoomId);
+            
+            resetBoard();
+            
+            const initialRoomData = {
+                roomId: customRoomId,
+                playerDogId: playerProfile.id,
+                playerDogName: playerProfile.username,
+                playerDogElo: playerProfile.elo,
+                playerCatId: null,
+                playerCatName: null,
+                playerCatElo: null,
+                board: JSON.stringify(boardState),
+                currentTurn: 'dog',
+                gameEnded: false,
+                winner: null
+            };
+
+            await setDoc(roomRef, initialRoomData);
+            activeRoomId = customRoomId;
+            isOnlineMode = true;
+            
+            document.getElementById('opp-name').textContent = "กำลังรอเพื่อนดวล...";
+            document.getElementById('opp-avatar').textContent = "⏳";
+            document.getElementById('opp-elo').textContent = "ใส่รหัส: " + customRoomId;
+
+            document.getElementById('game-mode-tag').textContent = "ONLINE PVP";
+            const codeTag = document.getElementById('room-code-tag');
+            codeTag.textContent = `รหัสเข้าห้อง: ${customRoomId}`;
+            codeTag.classList.remove('hidden');
+
+            switchScreen('game-screen');
+            renderBoard();
+            listenToRoom(customRoomId);
+        };
+
+        window.promptJoinRoom = function() {
+            if (!firebaseInitialized) {
+                showModal("ใช้งานไม่ได้", "ฟังก์ชันออนไลน์ไม่ทำงาน โปรดเล่นโหมด AI แทนนะคร้าบ", "🚨");
+                return;
+            }
+
+            showModal("เข้าร่วมห้องดวลเดือด", "กรุณาระบุรหัสผ่านห้อง 4 หลักที่คุณต้องการเข้าไปเล่นร่วมกัน", "🔑", "bg-indigo-500/20 text-indigo-300", () => {
+                const code = prompt("ใส่เลขรหัสห้อง 4 หลัก:");
+                if (code) {
+                    joinRoom(code.trim());
+                }
+            });
+        };
+
+        async function joinRoom(roomId) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+            const roomSnap = await getDoc(roomRef);
+
+            if (!roomSnap.exists()) {
+                showModal("ไม่พบห้อง!", "ไม่มีเลขรหัสห้องที่คุณค้นหา กรุณาตรวจสอบรหัสความปลอดภัยอีกครั้ง", "❌", "bg-rose-500/20 text-rose-300");
+                return;
+            }
+
+            const room = roomSnap.data();
+            if (room.playerCatId && room.playerCatId !== playerProfile.id) {
+                showModal("ห้องเต็มแล้ว!", "ไม่สามารถเข้าร่วมได้เนื่องจากห้องมีสมาชิกแข่งครบแล้ว", "🚫", "bg-rose-500/20 text-rose-300");
+                return;
+            }
+
+            playerSide = 'cat';
+            isOnlineMode = true;
+            activeRoomId = roomId;
+
+            await updateDoc(roomRef, {
+                playerCatId: playerProfile.id,
+                playerCatName: playerProfile.username,
+                playerCatElo: playerProfile.elo
+            });
+
+            document.getElementById('game-mode-tag').textContent = "ONLINE PVP";
+            const codeTag = document.getElementById('room-code-tag');
+            codeTag.textContent = `รหัสเข้าห้อง: ${roomId}`;
+            codeTag.classList.remove('hidden');
+
+            switchScreen('game-screen');
+            listenToRoom(roomId);
+        }
+
+        // Core synchronization loop
+        function listenToRoom(roomId) {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+            
+            onlineRoomUnsub = onSnapshot(roomRef, (snapshot) => {
+                if (!snapshot.exists()) return;
+                const room = snapshot.data();
+
+                if (playerSide === 'dog') {
+                    if (room.playerCatId) {
+                        document.getElementById('opp-name').textContent = room.playerCatName;
+                        document.getElementById('opp-avatar').textContent = "🐱";
+                        document.getElementById('opp-elo').textContent = `ELO: ${room.playerCatElo}`;
+                    }
+                } else {
+                    document.getElementById('opp-name').textContent = room.playerDogName;
+                    document.getElementById('opp-avatar').textContent = "🐶";
+                    document.getElementById('opp-elo').textContent = `ELO: ${room.playerDogElo}`;
+                }
+
+                boardState = JSON.parse(room.board);
+                currentTurn = room.currentTurn;
+                gameActive = !room.gameEnded;
+
+                renderBoard();
+
+                if (room.gameEnded && room.winner) {
+                    gameActive = false;
+                    if (room.winner === playerSide) {
+                        playSound('victory');
+                        showModal("ยินดีด้วย!", "คุณคือผู้ชนะการดวลครั้งนี้ ELO เพิ่มขึ้น!", "🏆");
+                    } else {
+                        playSound('defeat');
+                        showModal("พ่ายแพ้", "การแข่งจบลงด้วยชัยชนะของฝั่งตรงข้าม", "💀");
+                    }
+                }
+            }, (error) => {
+                console.log("Room listen error:", error);
+            });
+        }
+
+        async function syncBoardToFirebase() {
+            if (!activeRoomId) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId);
+            await updateDoc(roomRef, {
+                board: JSON.stringify(boardState),
+                currentTurn: currentTurn
+            });
+        }
+
+        async function syncNewMatchState() {
+            resetBoard();
+            if (!activeRoomId) return;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId);
+            await updateDoc(roomRef, {
+                board: JSON.stringify(boardState),
+                currentTurn: 'dog',
+                gameEnded: false,
+                winner: null
+            });
+        }
+
+        // Boot-up process
+        window.onload = function() {
+            initFirebase();
+            resetBoard();
+            renderBoard();
+        };
+
+    </script>
+</body>
+</html>
